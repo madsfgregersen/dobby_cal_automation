@@ -31,6 +31,7 @@ import google.auth
 from google.auth.transport.requests import Request as GoogleAuthRequest
 
 import directory_users
+from logsafe import redact   # public repo: keep logs free of personal data
 
 # ----------------------------------------------------------------- CONFIG ---
 
@@ -66,7 +67,7 @@ _log_lines = []
 
 
 def log(msg):
-    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {msg}"
+    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {redact(msg)}"
     print(line, flush=True)
     _log_lines.append(line)
 
@@ -302,7 +303,7 @@ def main():
             if RECORDER_EMAIL in [a.get("email", "").lower() for a in attendees]:
                 summary["already"] += 1
                 continue
-            where = f"'{meta['title']}' @ {meta['start']} (organizer {user}, event {target_id})"
+            where = f"event {target_id} @ {meta['start']} (organizer {user})"
             if DRY_RUN:
                 log(f"[DRY-RUN] would add {RECORDER_EMAIL} to {where}")
                 summary["would_patch"] += 1

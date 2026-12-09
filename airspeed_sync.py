@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from prompts import PROMPTS, FORMAT_INSTRUCTION
+from logsafe import redact   # public repo: keep logs free of personal data
 
 # ----------------------------------------------------------------- CONFIG ---
 
@@ -93,7 +94,7 @@ _usage_totals = {"input_tokens": 0, "output_tokens": 0}
 
 
 def log(msg):
-    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {msg}"
+    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {redact(msg)}"
     print(line, flush=True)
     _log_lines.append(line)
 

@@ -55,6 +55,7 @@ import requests
 
 import attendee_sync as gcal        # keyless Google auth + calendar helpers
 import directory_users
+from logsafe import redact   # public repo: keep logs free of personal data
 
 # ----------------------------------------------------------------- CONFIG ---
 
@@ -107,7 +108,7 @@ _log_lines = []
 
 
 def log(msg):
-    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {msg}"
+    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {redact(msg)}"
     print(line, flush=True)
     _log_lines.append(line)
 
@@ -337,8 +338,13 @@ def poll(users, tokens, sent_links, summary, fail_streak):
         link = key[0]
         user0, _, ev0 = copies[0]
         start_local = event_start(ev0).astimezone(ZoneInfo(LOCAL_TZ)).strftime("%a %H:%M")
-        where = (f"'{ev0.get('summary') or '(no title)'}' {start_local} "
-                 f"[{urllib.parse.urlsplit(link).hostname}, organizer @{_domain(ev0['organizer']['email'])}, "
+        host = urllib.parse.urlsplit(link).hostname or ""
+        platform = ("Teams" if "teams" in host else "Zoom" if "zoom" in host
+                    else "Meet" if "meet.google" in host else "video")
+        organizer = ("Dobby-hosted" if _domain(ev0["organizer"]["email"]) in INTERNAL_DOMAINS
+                     else "external organizer")
+        where = (f"event {ev0.get('id')} {start_local} "
+                 f"[{platform}, {organizer}, "
                  f"for {', '.join(sorted({u for u, _, _ in copies}))}]")
         if key in sent_links:
             continue

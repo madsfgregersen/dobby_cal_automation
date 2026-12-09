@@ -28,6 +28,7 @@ import google.auth
 from google.auth.transport.requests import Request as GoogleAuthRequest
 
 import directory_users
+from logsafe import redact   # public repo: keep logs free of personal data
 
 # ----------------------------------------------------------------- CONFIG ---
 
@@ -112,7 +113,7 @@ _log_lines = []
 
 
 def log(msg):
-    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {msg}"
+    line = f"[{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] {redact(msg)}"
     print(line, flush=True)
     _log_lines.append(line)
 
@@ -277,8 +278,8 @@ def load_customer_domain_map():
             for domain in parse_domains(email_text):
                 # first writer wins; warn on genuine collisions between customers
                 if domain in domain_map and domain_map[domain]["id"] != page["id"]:
-                    log(f"WARNING: domain {domain} maps to multiple customers "
-                        f"({domain_map[domain]['name']} & {name})")
+                    log(f"WARNING: one e-mail domain maps to two customers "
+                        f"(pages {domain_map[domain]['id']} & {page['id']}); keeping the first")
                     continue
                 domain_map[domain] = {"id": page["id"], "name": name}
         if not data.get("has_more"):
@@ -355,7 +356,7 @@ def labels_for(title, customer_id):
 
 def create_meeting(event_id, title, start, end, emails, customer_id, area, category, user_map):
     if DRY_RUN:
-        log(f"[DRY-RUN] would create '{title}' @ {start} ({event_id})")
+        log(f"[DRY-RUN] would create event {event_id} @ {start}")
         return
     props = {
         P_TITLE: {"title": [{"type": "text", "text": {"content": title[:2000]}}]},
@@ -387,7 +388,7 @@ def update_meeting(page, title, start, end, emails, customer_id, area, category,
     Because it's fill-if-empty, an existing record that's missing Area/Category
     gets labelled on the next sync once a rule (or customer match) applies."""
     if DRY_RUN:
-        log(f"[DRY-RUN] would update '{title}' @ {start} (page {page['id']})")
+        log(f"[DRY-RUN] would update page {page['id']} @ {start}")
         return
     props = {
         P_TITLE: {"title": [{"type": "text", "text": {"content": title[:2000]}}]},

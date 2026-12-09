@@ -15,8 +15,10 @@ record in Notion, with no manual copying:
 
 Everything runs in GitHub Actions. Google access is keyless (Workload Identity
 Federation); the other keys are GitHub secrets. Never commit a key, a meeting
-link or an external e-mail address: this repository is public, and so are its
-run logs.
+link, an e-mail address, a meeting title or a customer name, and never log
+one: this repository is public, and so are its run logs. Every log line passes
+through `logsafe.redact()`, which catches links and e-mail addresses but not
+titles or names.
 
 ## Files
 
@@ -27,6 +29,7 @@ run logs.
 | `notetaker_dispatch.py` | `airspeed-sync.yml` (job `notetaker`) | Sends the Airspeed notetaker when support@ is missing |
 | `airspeed_sync.py`, `prompts.py` | `airspeed-sync.yml` (job `sync`) | Airspeed recording → Claude summary → Notion |
 | `directory_users.py` | (shared) | Lists all active Google Workspace users |
+| `logsafe.py` | (shared) | Strips links and e-mail addresses from every log line |
 
 ## Schedules
 
